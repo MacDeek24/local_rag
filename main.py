@@ -4,7 +4,7 @@ import os
 import shutil
 from langchain.document_loaders import PyPDFLoader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import PromptTemplate
 from langchain_ollama.llms import OllamaLLM
 from langchain_ollama import ChatOllama
 from langchain.chains.retrieval_qa.base import RetrievalQA
@@ -47,17 +47,20 @@ async def ingest_pdf(file: UploadFile = File(...)):
 
 
 @app.get("/QA")
-async def qa(query: str):
+async def qa(question: str):
     db = db_connection()
 
-    template = """
-    Use the following context to answer the question.
-    Context: {context}
+    prompt_template = """
+        Use the following pieces of context to answer the question at the end. If you don't know the answer, just say that you don't know, don't try to make up an answer.
 
-    Question: {query}
+        {context}
 
-    Answer:"""
-    prompt = ChatPromptTemplate.from_template(template)
+        Question: {question}
+        Helpful Answer:
+        """
+    RAG_PROMPT = PromptTemplate(
+        template=prompt_template, input_variables=["context", "question"]
+    )
 
     llm = ChatOllama(
         model="llama3",
@@ -65,18 +68,16 @@ async def qa(query: str):
         num_predict=256,
     )
 
-    retriever = db.as_retriever(
-        search_type="similarity",  
-        search_kwargs={"k": 5}
-    )
+    retriever = db.as_retriever(search_type="similarity", search_kwargs={"k": 5})
 
     qa_chain = RetrievalQA.from_chain_type(
         llm=llm,
         chain_type="stuff",
         retriever=retriever,
         return_source_documents=True,
-        chain_type_kwargs={"prompt": prompt}
+        chain_type_kwargs={"prompt": RAG_PROMPT},
     )
 
-    result = qa_chain.invoke({"query": query})
+    result = qa_chain.invoke({"query": question}) 
+
     return result

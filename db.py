@@ -27,6 +27,5 @@ def db_connection():
     db_dir = "./database"
     db_path = os.path.join(db_dir, "vss.db")
     connection = SQLiteVSS.create_connection(db_file=db_path)
-    db = SQLiteVSS(
-    table="document", embedding=embedding_function, connection=connection)
+    db = SQLiteVSS(table="document", embedding=embedding_function, connection=connection)
     return db
