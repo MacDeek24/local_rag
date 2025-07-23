@@ -1,0 +1,2 @@
+DOCUMENT_FOLDER = "Document"
+IMAGE_FOLDER = "Image"
