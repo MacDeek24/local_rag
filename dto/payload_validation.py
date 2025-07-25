@@ -3,6 +3,7 @@ from typing import Optional
 
 class DocumentMetadata(BaseModel):
     page_num: int
+    doc_id: str
     is_readable: bool
     source_path: Optional[str]
     file_extension: str

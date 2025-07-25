@@ -3,15 +3,20 @@ from fastapi.responses import JSONResponse
 from src.process_document import document_provider
 from utils.file_utils import save_uploaded_pdf,delete_folder
 from qa_service.rag_qa import rag_pipeline
+import time
+
 app = FastAPI()
 
 
 @app.post("/ingest-pdf")
 async def ingest_pdf(file: UploadFile = File(...)):
     try:
+        start_time = time.time()
         content = await file.read()
         file_path = save_uploaded_pdf(content, file.filename)    
         result = document_provider(file_path)
+        end_time = time.time()
+        print(f"Time taken: {end_time - start_time:.2f} seconds")
         return result
     
     except Exception as e:
@@ -21,6 +26,12 @@ async def ingest_pdf(file: UploadFile = File(...)):
 
 
 @app.get("/QA")
-async def qa(question: str):
-    result = rag_pipeline(question)
+async def qa(question: str, doc_id: str):
+    start_time = time.time()
+    result = rag_pipeline(question, doc_id)
+    end_time = time.time()
+    print(f"Time taken: {end_time - start_time:.2f} seconds")
     return result
+
+
+
