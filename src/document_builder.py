@@ -7,6 +7,7 @@ def build_document(text,document_metadata):
         metadata={
             "page_num": document_metadata.page_num,
             "doc_id": document_metadata.doc_id,
+            "user_id": document_metadata.user_id,
             "is_readable": document_metadata.is_readable,
             "source_path": document_metadata.source_path,
             "file_extension": document_metadata.file_extension,

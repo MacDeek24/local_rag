@@ -26,13 +26,7 @@ def rag_pipeline(question,doc_id):
         temperature=0.8,
         num_predict=256,
     )
-
-    # retriever = db.as_retriever(
-    #     search_type="similarity", 
-    #     search_kwargs={
-    #         "k": 5,
-    #         "filter":{"doc_id": doc_id}
-    #         })
+    
     retriever = SqliteRetriever(conn=conn,doc_id=doc_id)
     
     qa_chain = RetrievalQA.from_chain_type(
