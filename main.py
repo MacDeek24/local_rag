@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File
 from fastapi.responses import JSONResponse
 from src.process_document import document_provider
 from utils.file_utils import save_uploaded_pdf,delete_folder

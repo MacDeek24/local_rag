@@ -1,8 +1,4 @@
 import re
-from datetime import datetime
-from langchain.schema import Document
-from dto.payload_validation import DocumentMetadata
-from zoneinfo import ZoneInfo
 
 
 sentences_per_paragraph = 5

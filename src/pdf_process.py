@@ -3,7 +3,7 @@ from src.pdf_image_converter import pdf_page_to_image
 from src.document_builder import build_document
 from src.split_document import split_document
 from src.image_ocr import extract_text
-from db.sqlite_vss import insert_vector,fetch_user_id
+from db.sqlite_vss import insert_vector
 from dto.payload_validation import DocumentMetadata, DocumentPayload
 
 

@@ -27,8 +27,6 @@ def gen_qa_pipeline(question):
         )
         k=get_document_count_by_user_id(user_id)
 
-        print("k : ",k)
-
         retriever = db.as_retriever(
             search_type="similarity", 
             search_kwargs={ 
