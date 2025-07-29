@@ -5,43 +5,83 @@ from db.sqlite_vss import db_connection, get_document_count_by_user_id, fetch_us
 
 
 def gen_qa_pipeline(question):
-    db=db_connection()
-    user_id=fetch_user_id()
-    prompt_template = """
-        Use the following pieces of context to answer the question at the end. If you don't know the answer, just say that you don't know, don't try to make up an answer.
+    try:
+        db=db_connection()
+        user_id=fetch_user_id()
+        prompt_template = """
+            Use the following pieces of context to answer the question at the end. If you don't know the answer, just say that you don't know, don't try to make up an answer.
 
-        {context}
+            {context}
 
-        Question: {question}
-        Helpful Answer:
-        """
-    RAG_PROMPT = PromptTemplate(
-        template=prompt_template, input_variables=["context", "question"]
-    )
+            Question: {question}
+            Helpful Answer:
+            """
+        RAG_PROMPT = PromptTemplate(
+            template=prompt_template, input_variables=["context", "question"]
+        )
 
-    llm = ChatOllama(
-        model="llama3",
-        temperature=0.8,
-        num_predict=256,
-    )
-    k=get_document_count_by_user_id(user_id)
+        llm = ChatOllama(
+            model="gemma3",
+            temperature=0.8,
+            num_predict=256,
+        )
+        k=get_document_count_by_user_id(user_id)
 
-    print("k : ",k)
+        print("k : ",k)
 
-    retriever = db.as_retriever(
-        search_type="similarity", 
-        search_kwargs={ 
-            "k": k,})
+        retriever = db.as_retriever(
+            search_type="similarity", 
+            search_kwargs={ 
+                "k": k,})
 
-    
-    qa_chain = RetrievalQA.from_chain_type(
-        llm=llm,
-        chain_type="stuff",
-        retriever=retriever,
-        return_source_documents=True,
-        chain_type_kwargs={"prompt": RAG_PROMPT},
-    )
+        
+        qa_chain = RetrievalQA.from_chain_type(
+            llm=llm,
+            chain_type="stuff",
+            retriever=retriever,
+            return_source_documents=True,
+            chain_type_kwargs={"prompt": RAG_PROMPT},
+        )
 
-    result = qa_chain.invoke({"query": question})
+        result = qa_chain.invoke({"query": question})
 
-    return result
+        answer=result["result"]
+        source_documents=result["source_documents"]
+        
+        first_doc = source_documents[0]
+        if isinstance(first_doc, dict):
+            metadata = first_doc.get("metadata", {})
+        else:
+            metadata = first_doc.metadata
+        
+        file_name = metadata.get("source", "Unknown file")
+        page_no = metadata.get("page", "Unknown page")
+
+        doc_ids = []
+        for doc in source_documents:
+            if isinstance(doc, dict):
+                metadata = doc.get("metadata", {})
+            else:
+                metadata = doc.metadata
+
+            doc_id = metadata.get("doc_id")
+            if doc_id and doc_id not in doc_ids:
+                doc_ids.append(doc_id)
+                if len(doc_ids) >= 3: 
+                    break
+
+        return {
+            "success": True,
+            "message": "Q&A successful.",
+            "data": {
+                "result": answer,
+                "doc_ids": doc_ids,
+                "file_name": file_name,
+                "page_no": page_no,
+                "user_id": user_id,
+                "question": question,
+            }
+        }
+
+    except Exception as e:
+       raise RuntimeError(f"Error in gen_qa_pipeline: {e}")

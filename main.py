@@ -4,42 +4,53 @@ from src.process_document import document_provider
 from utils.file_utils import save_uploaded_pdf,delete_folder
 from qa_service.rag_qa import rag_pipeline
 from qa_service.gen_qa import gen_qa_pipeline
-import time
+
 
 app = FastAPI()
 
-
-@app.post("/ingest-pdf")
+@app.post("/insert-pdf")
 async def ingest_pdf(file: UploadFile = File(...)):
     try:
-        start_time = time.time()
-        content = await file.read()
+        try:
+            content = await file.read()
+        except Exception as e:
+            raise FileNotFoundError("File not found")
         file_path = save_uploaded_pdf(content, file.filename)    
         result = document_provider(file_path)
-        end_time = time.time()
-        print(f"Time taken: {end_time - start_time:.2f} seconds")
+
         return result
     
     except Exception as e:
-        raise HTTPException(status_code=400, detail="Error ingesting PDF")
+        return {
+            "error":str(e),
+            "message":"something wrong",
+            "success": False}
     finally:
         delete_folder()
 
 
-@app.get("/QA")
+@app.get("/qa")
 async def qa(question: str, doc_id: str):
-    start_time = time.time()
-    result = rag_pipeline(question, doc_id)
-    end_time = time.time()
-    print(f"Time taken: {end_time - start_time:.2f} seconds")
-    return result
-
+    try:
+        result = rag_pipeline(question, doc_id)
+        return result
+    except Exception as e:
+        return {
+            "error":str(e),
+            "message":"something wrong",
+            "success": False
+            }
+    
 @app.get("/gen-qa")
 async def gen_qa(question: str):
-    start_time = time.time()
-    result = gen_qa_pipeline(question)
-    end_time = time.time()
-    print(f"Time taken: {end_time - start_time:.2f} seconds")
-    return result
+    try:
+        result = gen_qa_pipeline(question)
+        return result
+    except Exception as e:
+        return {
+            "error":str(e),
+            "message":"something wrong",
+            "success": False
+            }
 
 
