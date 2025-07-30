@@ -1,15 +1,46 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, Depends, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from src.process_document import document_provider
-from utils.file_utils import save_uploaded_pdf,delete_folder
-from qa_service.rag_qa import rag_pipeline
-from qa_service.gen_qa import gen_qa_pipeline
+# Document AI
+from src.doc_ai.service.process_document import document_provider
+from src.doc_ai.utils.file_utils import save_uploaded_pdf,delete_folder
+from src.doc_ai.qa_service.rag_qa import rag_pipeline
+from src.doc_ai.qa_service.gen_qa import gen_qa_pipeline
+# ai tutor
+from src.ai_tutor.db.dependencies import get_db
+from src.ai_tutor.db.sqlite_db import init_db
+from src.ai_tutor.models.model import MessageIn, MessageOut, ConversationOut
+from sqlalchemy.orm import Session
+from typing import List
+from src.ai_tutor.services.chat_service import (create_conversation, list_conversations,
+                                            get_conversation, add_message, delete_conversation)
+
+tag_metadata =[
+    {
+    "name": "Document AI",
+    "description": "Document AI is a service that provides answers to questions about documents.",
+    },
+    {
+    "name": "AI Tutor",
+    "description": "AI Tutor is a service that provides answers to questions.",
+    },
+    ]
 
 
-app = FastAPI()
+init_db()
+app = FastAPI(openapi_tags=tag_metadata)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-@app.post("/insert-pdf")
-async def ingest_pdf(file: UploadFile = File(...)):
+
+# =============Document AI=============
+@app.post("/api/v1/docai-microservice/create", tags=["Document AI"])
+async def insert_pdf(file: UploadFile = File(...)):
     try:
         try:
             content = await file.read()
@@ -29,7 +60,7 @@ async def ingest_pdf(file: UploadFile = File(...)):
         delete_folder()
 
 
-@app.get("/qa")
+@app.get("/api/v1/docai-microservice", tags=["Document AI"])
 async def qa(question: str, doc_id: str):
     try:
         result = rag_pipeline(question, doc_id)
@@ -41,7 +72,7 @@ async def qa(question: str, doc_id: str):
             "success": False
             }
     
-@app.get("/gen-qa")
+@app.get("/api/v1/docai-microservice/gen-qa", tags=["Document AI"])
 async def gen_qa(question: str):
     try:
         result = gen_qa_pipeline(question)
@@ -53,4 +84,24 @@ async def gen_qa(question: str):
             "success": False
             }
 
+# =============ai tutor=============
 
+@app.post("/api/v1/ai-chat/create-conversations", response_model=ConversationOut, status_code=status.HTTP_201_CREATED, tags=["AI Tutor"])
+def api_create_conversation(db: Session = Depends(get_db)):
+    return create_conversation(db)
+
+@app.get("/api/v1/ai-chat/get-conversations", response_model=List[str], tags=["AI Tutor"])
+def api_list_conversations(db: Session = Depends(get_db)):
+    return list_conversations(db)
+
+@app.get("/api/v1/ai-chat/get-messages/{conv_id}", response_model=ConversationOut, tags=["AI Tutor"])
+def api_get_conversation(conv_id: str, db: Session = Depends(get_db)):
+    return get_conversation(conv_id, db)
+
+@app.delete("/api/v1/ai-chat/delete-conversations/{conv_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["AI Tutor"])
+def api_delete_conversation(conv_id: str, db: Session = Depends(get_db)):
+    return delete_conversation(conv_id, db)
+
+@app.post("/api/v1/ai-chat/ask-question/{conv_id}/messages", response_model=MessageOut,tags=["AI Tutor"])
+def api_add_message(conv_id: str, message: MessageIn, db: Session = Depends(get_db)):
+    return add_message(conv_id, message, db)

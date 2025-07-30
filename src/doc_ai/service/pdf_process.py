@@ -1,10 +1,10 @@
 import fitz
-from src.pdf_image_converter import pdf_page_to_image
-from src.document_builder import build_document
-from src.split_document import split_document
-from src.image_ocr import extract_text
-from db.sqlite_vss import insert_vector
-from dto.payload_validation import DocumentMetadata, DocumentPayload
+from src.doc_ai.service.pdf_image_converter import pdf_page_to_image
+from src.doc_ai.service.document_builder import build_document
+from src.doc_ai.service.split_document import split_document
+from src.doc_ai.service.image_ocr import extract_text
+from src.doc_ai.db.sqlite_vss import insert_vector
+from src.doc_ai.dto.payload_validation import DocumentMetadata, DocumentPayload
 
 
 

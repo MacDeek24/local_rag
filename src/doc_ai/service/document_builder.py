@@ -1,7 +1,7 @@
 from langchain.schema import Document
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from dto.payload_validation import DocumentMetadata
+from src.doc_ai.dto.payload_validation import DocumentMetadata
 
 def build_document(text:str,document_metadata:DocumentMetadata):
     try:

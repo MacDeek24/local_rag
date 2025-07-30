@@ -1,6 +1,5 @@
 import os
-import subprocess
-from config.settings import DOCUMENT_FOLDER
+from src.doc_ai.config.settings import DOCUMENT_FOLDER
 import docx2pdf
 
 def convert_doc_to_pdf(input_file):

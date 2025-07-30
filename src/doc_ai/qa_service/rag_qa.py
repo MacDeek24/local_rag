@@ -1,9 +1,9 @@
-from db.sqlite_vss import db_path
+from src.doc_ai.db.sqlite_vss import db_path
 import sqlite3
 from langchain.chains.retrieval_qa.base import RetrievalQA
 from langchain_ollama import ChatOllama
 from langchain.prompts import PromptTemplate
-from custom_retriever.sqlite_retriever import SqliteRetriever
+from src.doc_ai.custom_retriever.sqlite_retriever import SqliteRetriever
 
 
 def rag_pipeline(question,doc_id):

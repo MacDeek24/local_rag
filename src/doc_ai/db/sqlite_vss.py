@@ -2,21 +2,22 @@ from langchain_community.vectorstores import SQLiteVSS
 from langchain_ollama import OllamaEmbeddings
 import os
 from langchain_core.documents import Document
+from src.doc_ai.config.settings import DB_DIR, VECTOR_DB, USER_DB
 import sqlite3
 import uuid
 
+
 embedding_function= OllamaEmbeddings(model="nomic-embed-text")
 
-db_dir = "./database"
-db_path = os.path.join(db_dir, "vss.db")
-user_db_path=os.path.join("./database", "user.db")
+
+os.makedirs(DB_DIR, exist_ok=True)
+db_path = os.path.join(DB_DIR, VECTOR_DB)
+user_db_path=os.path.join(DB_DIR, USER_DB)
 
 def insert_vector(documents):
     try:
         texts = [doc.page_content for doc in documents]    
         metadatas = [doc.metadata for doc in documents]   
-
-        os.makedirs(db_dir, exist_ok=True)
 
         db = SQLiteVSS.from_texts(
             texts=texts,
@@ -74,7 +75,7 @@ def fetch_user_id() -> str:
         raise RuntimeError(f"Error in fetch_user_id: {e}")
 
 def get_document_count_by_user_id(user_id: str) -> int:
-    db_path = os.path.join("./database", "vss.db")
+    db_path = os.path.join("./database", VECTOR_DB)
 
     try:
         conn = sqlite3.connect(db_path)

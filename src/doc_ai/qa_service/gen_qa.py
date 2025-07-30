@@ -1,7 +1,7 @@
 from langchain.chains.retrieval_qa.base import RetrievalQA
 from langchain_ollama import ChatOllama
 from langchain.prompts import PromptTemplate
-from db.sqlite_vss import db_connection, get_document_count_by_user_id, fetch_user_id
+from src.doc_ai.db.sqlite_vss import db_connection, get_document_count_by_user_id, fetch_user_id
 
 
 def gen_qa_pipeline(question):

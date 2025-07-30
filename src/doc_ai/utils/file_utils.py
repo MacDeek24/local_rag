@@ -1,5 +1,5 @@
 import os
-from config.settings import DOCUMENT_FOLDER, IMAGE_FOLDER
+from src.doc_ai.config.settings import DOCUMENT_FOLDER, IMAGE_FOLDER
 import shutil
 
 directory=[DOCUMENT_FOLDER,IMAGE_FOLDER]
@@ -25,6 +25,7 @@ def save_uploaded_pdf(file_content: bytes, filename: str):
 
     except Exception as e:
         raise RuntimeError(f"Error in save_uploaded_pdf: {e}")
+
 
 def delete_folder():
     try:

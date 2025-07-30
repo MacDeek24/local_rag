@@ -1,8 +1,8 @@
-from src.structured_text_parser import (split_into_pages,split_into_paragraphs)
-from dto.payload_validation import DocumentMetadata, DocumentPayload
-from src.document_builder import build_document
-from src.split_document import split_document
-from db.sqlite_vss import insert_vector
+from src.doc_ai.service.structured_text_parser import (split_into_pages,split_into_paragraphs)
+from src.doc_ai.dto.payload_validation import DocumentMetadata, DocumentPayload
+from src.doc_ai.service.document_builder import build_document
+from src.doc_ai.service.split_document import split_document
+from src.doc_ai.db.sqlite_vss import insert_vector
 
 def process_text_file(payload: DocumentPayload):
     try:

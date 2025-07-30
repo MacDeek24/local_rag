@@ -1,7 +1,7 @@
 import os
 import numpy as np
 from PIL import Image
-from config.settings import IMAGE_FOLDER
+from src.doc_ai.config.settings import IMAGE_FOLDER
 
 def pdf_page_to_image(doc, page_number,doc_name):
     try:

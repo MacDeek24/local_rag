@@ -1,10 +1,10 @@
 import os
 from fastapi import HTTPException
-from src.pdf_process import pdf_document_process
-from src.convert_to_pdf import convert_doc_to_pdf
-from src.text_file_processor import process_text_file
-from dto.payload_validation import DocumentPayload
-from db.sqlite_vss import fetch_user_id
+from src.doc_ai.service.pdf_process import pdf_document_process
+from src.doc_ai.service.convert_to_pdf import convert_doc_to_pdf
+from src.doc_ai.service.text_file_processor import process_text_file
+from src.doc_ai.dto.payload_validation import DocumentPayload
+from src.doc_ai.db.sqlite_vss import fetch_user_id
 import uuid
 
 def document_provider(file_path):

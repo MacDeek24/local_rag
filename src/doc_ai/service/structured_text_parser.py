@@ -1,9 +1,7 @@
 import re
 
-
 sentences_per_paragraph = 5
 paragraphs_per_page = 10
-
 
 def split_into_paragraphs(text):
     try:
