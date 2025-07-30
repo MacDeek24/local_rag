@@ -11,7 +11,7 @@ DATABASE_URL = f"sqlite:///{DB_FILE}"
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
-Base         = declarative_base()
+Base = declarative_base()
 
 class Conversation(Base):
     __tablename__ = "conversations"

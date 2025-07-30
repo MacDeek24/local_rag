@@ -6,6 +6,9 @@ from src.doc_ai.service.process_document import document_provider
 from src.doc_ai.utils.file_utils import save_uploaded_pdf,delete_folder
 from src.doc_ai.qa_service.rag_qa import rag_pipeline
 from src.doc_ai.qa_service.gen_qa import gen_qa_pipeline
+from src.doc_ai.qa_service.summary_qa import summary_docai_qa
+from src.doc_ai.db.conversation import create_docai_conversation, add_docai_message, get_docai_conversation
+from src.doc_ai.db.sqlite_vss import conversation_init_db, get_document_detail_by_doc_id
 # ai tutor
 from src.ai_tutor.db.dependencies import get_db
 from src.ai_tutor.db.sqlite_db import init_db
@@ -28,6 +31,7 @@ tag_metadata =[
 
 
 init_db()
+conversation_init_db()
 app = FastAPI(openapi_tags=tag_metadata)
 app.add_middleware(
     CORSMiddleware,
@@ -48,7 +52,9 @@ async def insert_pdf(file: UploadFile = File(...)):
             raise FileNotFoundError("File not found")
         file_path = save_uploaded_pdf(content, file.filename)    
         result = document_provider(file_path)
-
+        doc_id= result["doc_id"]
+        conversation_id = create_docai_conversation(doc_id)
+        result["conversation_id"] = conversation_id
         return result
     
     except Exception as e:
@@ -61,9 +67,11 @@ async def insert_pdf(file: UploadFile = File(...)):
 
 
 @app.get("/api/v1/docai-microservice", tags=["Document AI"])
-async def qa(question: str, doc_id: str):
+async def qa(question: str, doc_id: str, conversation_id: str):
     try:
         result = rag_pipeline(question, doc_id)
+        message= result["data"]["answer"]
+        add_docai_message(conversation_id, message, question)
         return result
     except Exception as e:
         return {
@@ -83,6 +91,30 @@ async def gen_qa(question: str):
             "message":"something wrong",
             "success": False
             }
+
+@app.get("/api/v1/docai-microservice/summary", tags=["Document AI"])
+async def get_summary(doc_id: str):
+    try:
+        return summary_docai_qa(doc_id)
+    except Exception as e:
+        return {
+            "error":str(e),
+            "message":"something wrong",
+            "success": False
+            }
+
+@app.get("/api/v1/docai-microservice/get-docai/{id}",tags=["Document AI"])
+async def get_document_detail(id: str):
+    try:
+        return get_document_detail_by_doc_id(id)
+    except Exception as e:
+        return {
+            "error":str(e),
+            "message":"something wrong",
+            "success": False
+            }
+
+
 
 # =============ai tutor=============
 

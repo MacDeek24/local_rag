@@ -10,5 +10,5 @@ IMAGE_FOLDER = os.path.join(BASE_DIR, "Image")
 DB_DIR = os.getenv("DB_DIR")
 VECTOR_DB = os.getenv("VECTOR_DB")
 USER_DB = os.getenv("USER_DB")
-
+CONVERSATION_DB=os.getenv("CONVERSATION_DB")
 
