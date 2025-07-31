@@ -2,30 +2,14 @@ from langchain_community.vectorstores import SQLiteVSS
 from langchain_ollama import OllamaEmbeddings
 import os
 from langchain_core.documents import Document
-from src.doc_ai.config.settings import DB_DIR, VECTOR_DB, USER_DB, CONVERSATION_DB
+from src.doc_ai.config.settings import  (vector_db_path)
 import sqlite3
 import uuid
-from sqlalchemy import create_engine
-from src.doc_ai.db.database_models import Base,user_base, User
-from sqlalchemy.orm import sessionmaker
+from src.doc_ai.db.database_init import User
+from src.doc_ai.db.session_manage import get_user_db_session
 import json
 
 embedding_function= OllamaEmbeddings(model="nomic-embed-text")
-
-os.makedirs(DB_DIR, exist_ok=True)
-# vecrtor database
-db_path = os.path.join(DB_DIR, VECTOR_DB)
-# user database
-user_db_path=os.path.join(DB_DIR, USER_DB)
-# conversation database
-conversation_db_path = os.path.join(DB_DIR, CONVERSATION_DB)
-
-vector_enine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
-user_engine = create_engine(f"sqlite:///{user_db_path}", connect_args={"check_same_thread": False})
-conversation_engine = create_engine(f"sqlite:///{conversation_db_path}", connect_args={"check_same_thread": False})
-
-ConversationSessionLocal = sessionmaker(bind=conversation_engine, autocommit=False, autoflush=False)
-SessionLocal = sessionmaker(bind=user_engine)
 
 
 def insert_vector(documents):
@@ -38,32 +22,25 @@ def insert_vector(documents):
             embedding=embedding_function,
             metadatas=metadatas,                
             table="document",
-            db_file=db_path,
+            db_file=vector_db_path,
         )
         return db
     except Exception as e:
         raise RuntimeError(f"Error inserting vector: {str(e)}")
 
+
 def db_connection():
     try:
-        connection = SQLiteVSS.create_connection(db_file=db_path)
+        connection = SQLiteVSS.create_connection(db_file=vector_db_path)
         db = SQLiteVSS(table="document", embedding=embedding_function, connection=connection)
         return db
     except Exception as e:
         raise RuntimeError(f"Error in db_connection: {e}")
 
 
-def user_init_db():
-    try:
-        user_base.metadata.create_all(user_engine)
-    except Exception as e:
-        raise RuntimeError(f"Error in user_init_db: {e}")
-
-
 def fetch_user_id() -> str:
     try:
-        user_init_db()
-        session = SessionLocal()
+        session = next(get_user_db_session())
         user = session.query(User).first()
 
         if user:
@@ -79,11 +56,10 @@ def fetch_user_id() -> str:
     except Exception as e:
         raise RuntimeError(f"Error in fetch_user_id: {e}")
 
-def get_document_count_by_user_id(user_id: str) -> int:
-    db_path = os.path.join("./database", VECTOR_DB)
 
+def get_document_count_by_user_id(user_id: str) -> int:
     try:
-        conn = sqlite3.connect(db_path)
+        conn = sqlite3.connect(vector_db_path)
         cursor = conn.cursor()
 
         cursor.execute("SELECT COUNT(*) FROM document WHERE metadata LIKE ?", [f'%{user_id}%'])
@@ -96,51 +72,28 @@ def get_document_count_by_user_id(user_id: str) -> int:
         raise RuntimeError(f"Error in get_document_count_by_user_id for user_id={user_id}: {e}")
 
 
-def conversation_init_db():
+def fetch_max_order(doc_id: str):
     try:
-        Base.metadata.create_all(conversation_engine)
-    except Exception as e:
-        raise RuntimeError(f"Error in conversation_init_db: {e}")
-
-
-def get_document_detail_by_doc_id(doc_id: str):
-    try:
-        db = sqlite3.connect(db_path)
+        db = sqlite3.connect(vector_db_path)
         cursor = db.cursor()
-        cursor.execute("SELECT * FROM document WHERE metadata LIKE ?", [f'%{doc_id}%'])
-        row = cursor.fetchone()
-        
-        metedata =row[2]
-        try:
-            metadata = json.loads(metedata)
-        except json.JSONDecodeError:
-            raise ValueError(f"Metadata is not valid JSON: {metedata}")
-        
-      
-
-        file_name = metadata.get("source_path")  # your example JSON uses "source_path", not "file_name"
-        user_id = metadata.get("user_id")
-        doc_id = metadata.get("doc_id")
-        total_pages = metadata.get("total_pages")
-        createdAt=metadata.get("created_at")
-        is_readable=metadata.get("is_readable")
-        file_extension=metadata.get("file_extension")
-        doc_type=metadata.get("type")
-
-        return {
-            "success": True,
-            "message": "Document fetched successfully",
-            "data":{
-                "file_name": file_name,
-                "user_id": user_id,
-                "doc_id": doc_id,
-                "total_pages": total_pages, 
-                "createdAt": createdAt,
-                "is_readable": is_readable,
-                "file_extension": file_extension,
-                "doc_type": doc_type
-            }
-            }
-        
+        cursor.execute("SELECT metadata FROM document WHERE metadata LIKE ?", [f'%{doc_id}%'])
+        rows = cursor.fetchall()
+     
+        max_order = -1
+        for (meta_json,) in rows:
+            try:
+                metadata = json.loads(meta_json)
+                if metadata.get("doc_id") == doc_id:
+                    order_val = metadata.get("order", -1)
+                    if isinstance(order_val, int) and order_val > max_order:
+                        max_order = order_val
+            except Exception:
+                continue    
+        if max_order is None:
+            max_order = 0
+        return max_order
     except Exception as e:
-        raise RuntimeError(f"Error in get_document_detail_by_doc_id for doc_id={doc_id}: {e}")
+        raise RuntimeError(f"Error fetching max order: {e}")
+    finally:
+        db.close()
+

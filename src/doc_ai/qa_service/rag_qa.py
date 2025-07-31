@@ -1,14 +1,14 @@
-from src.doc_ai.db.sqlite_vss import db_path
 import sqlite3
 from langchain.chains.retrieval_qa.base import RetrievalQA
 from langchain_ollama import ChatOllama
 from langchain.prompts import PromptTemplate
 from src.doc_ai.custom_retriever.sqlite_retriever import SqliteRetriever
+from src.doc_ai.config.settings import vector_db_path
 
 
 def rag_pipeline(question,doc_id):
     try:
-        conn=sqlite3.connect(db_path)
+        conn=sqlite3.connect(vector_db_path)
 
         prompt_template = """
             Use the following pieces of context to answer the question at the end. If you don't know the answer, just say that you don't know, don't try to make up an answer.
@@ -52,14 +52,14 @@ def rag_pipeline(question,doc_id):
             else first_doc.metadata
         )
 
-        page_no = source_metadata.get("page", "Unknown page")
+        doc_id = source_metadata.get("doc_id", "Unknown page")
 
         return {
             "success": True,
             "message": "Q&A successful.",
             "data":{
+                "doc_id": doc_id,
                 "answer": answer,
-                "page_no": page_no
             }
         }
 

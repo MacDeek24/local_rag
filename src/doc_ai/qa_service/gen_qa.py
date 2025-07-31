@@ -72,7 +72,7 @@ def gen_qa_pipeline(question):
             "success": True,
             "message": "Q&A successful.",
             "data": {
-                "result": answer,
+                "answer": answer,
                 "doc_ids": doc_ids,
                 "file_name": file_name,
                 "page_no": page_no,

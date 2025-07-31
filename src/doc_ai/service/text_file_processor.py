@@ -43,7 +43,7 @@ def process_text_file(payload: DocumentPayload):
             )
             
             documents = build_document(text,document_metadata)
-            documents = split_document(documents)
+            documents = split_document(documents, doc_id, page_no)
             insert_vector(documents)
             
 

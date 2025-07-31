@@ -7,7 +7,6 @@ from src.doc_ai.db.sqlite_vss import insert_vector
 from src.doc_ai.dto.payload_validation import DocumentMetadata, DocumentPayload
 
 
-
 def pdf_document_process(payload: DocumentPayload):
     try:
         file_path = payload.file_path
@@ -20,11 +19,11 @@ def pdf_document_process(payload: DocumentPayload):
         doc = fitz.open(file_path)
         total_pages = len(doc)
 
-        for pag_number in range(total_pages):
-            iamge_path = pdf_page_to_image(doc, pag_number, doc_name)
+        for pag_num in range(total_pages):
+            iamge_path = pdf_page_to_image(doc, pag_num, doc_name)
             text = extract_text(iamge_path)
             is_readable = text != None
-
+            pag_number = pag_num + 1
             document_metadata = DocumentMetadata(
                 page_num=pag_number,
                 is_readable=is_readable,
@@ -37,19 +36,23 @@ def pdf_document_process(payload: DocumentPayload):
             )
             document = build_document(text, document_metadata)
 
-            document = split_document(document)
-        
+            document = split_document(document, doc_id, pag_number)
+           
             insert_vector(document)
     
         
         return {
-            "source_path": source_path,
-            "doc_id": doc_id,
-            "user_id": user_id,
-            "file_extension": file_extension,
-            "total_pages": total_pages,
             "message": "Document Processed Successfully",
             "success": True,
+            "data":{
+
+                "source_path": source_path,
+                "doc_id": doc_id,
+                "user_id": user_id,
+                "file_extension": file_extension,
+                "total_pages": total_pages,
+                "doc_type": "Document"
+                }
         }
 
     except Exception as e:

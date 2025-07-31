@@ -12,3 +12,9 @@ VECTOR_DB = os.getenv("VECTOR_DB")
 USER_DB = os.getenv("USER_DB")
 CONVERSATION_DB=os.getenv("CONVERSATION_DB")
 
+
+os.makedirs(DB_DIR, exist_ok=True)
+vector_db_path = os.path.join(DB_DIR, VECTOR_DB)
+user_db_path=os.path.join(DB_DIR, USER_DB)
+conversation_db_path = os.path.join(DB_DIR, CONVERSATION_DB)
+

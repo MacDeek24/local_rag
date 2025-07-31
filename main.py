@@ -7,8 +7,14 @@ from src.doc_ai.utils.file_utils import save_uploaded_pdf,delete_folder
 from src.doc_ai.qa_service.rag_qa import rag_pipeline
 from src.doc_ai.qa_service.gen_qa import gen_qa_pipeline
 from src.doc_ai.qa_service.summary_qa import summary_docai_qa
-from src.doc_ai.db.conversation import create_docai_conversation, add_docai_message, get_docai_conversation
-from src.doc_ai.db.sqlite_vss import conversation_init_db, get_document_detail_by_doc_id
+from src.doc_ai.db.database_init import docai_init_db
+from src.doc_ai.db.sqlite_apis import (get_document_detail_by_doc_id, delete_document_from_vector_db,
+                                       fetch_all_documents, get_document_text_by_doc_id,
+                                       rename_document)
+from src.doc_ai.conversation.docai_conversation import (create_docai_conversation, add_docai_message,
+                                                  get_conversation_history_by_doc_id,
+                                                  delete_conversations_and_messages_by_doc_id)
+
 # ai tutor
 from src.ai_tutor.db.dependencies import get_db
 from src.ai_tutor.db.sqlite_db import init_db
@@ -31,7 +37,7 @@ tag_metadata =[
 
 
 init_db()
-conversation_init_db()
+docai_init_db()
 app = FastAPI(openapi_tags=tag_metadata)
 app.add_middleware(
     CORSMiddleware,
@@ -52,9 +58,9 @@ async def insert_pdf(file: UploadFile = File(...)):
             raise FileNotFoundError("File not found")
         file_path = save_uploaded_pdf(content, file.filename)    
         result = document_provider(file_path)
-        doc_id= result["doc_id"]
+        doc_id= result["data"]["doc_id"]
         conversation_id = create_docai_conversation(doc_id)
-        result["conversation_id"] = conversation_id
+        result["data"]["conversation_id"] = conversation_id
         return result
     
     except Exception as e:
@@ -65,13 +71,13 @@ async def insert_pdf(file: UploadFile = File(...)):
     finally:
         delete_folder()
 
-
 @app.get("/api/v1/docai-microservice", tags=["Document AI"])
 async def qa(question: str, doc_id: str, conversation_id: str):
     try:
         result = rag_pipeline(question, doc_id)
         message= result["data"]["answer"]
-        add_docai_message(conversation_id, message, question)
+        add_docai_message(conversation_id, message, question, "ASKQUESTION")
+        result["data"]["conversation_id"] = conversation_id
         return result
     except Exception as e:
         return {
@@ -81,9 +87,12 @@ async def qa(question: str, doc_id: str, conversation_id: str):
             }
     
 @app.get("/api/v1/docai-microservice/gen-qa", tags=["Document AI"])
-async def gen_qa(question: str):
+async def gen_qa(question: str,conversation_id: str):
     try:
         result = gen_qa_pipeline(question)
+        message= result["data"]["answer"]
+        add_docai_message(conversation_id, message, question, "GENQA")
+        result["data"]["conversation_id"] = conversation_id
         return result
     except Exception as e:
         return {
@@ -107,6 +116,65 @@ async def get_summary(doc_id: str):
 async def get_document_detail(id: str):
     try:
         return get_document_detail_by_doc_id(id)
+    except Exception as e:
+        return {
+            "error":str(e),
+            "message":"something wrong",
+            "success": False
+            }
+
+@app.get("/api/v1/docai-microservice/get-chat/{conversation_id}", tags=["Document AI"])
+def fetch_doc_conversation(conversation_id: str):
+    try:
+        return get_conversation_history_by_doc_id(conversation_id)
+    except Exception as e:
+        return {
+            "error":str(e),
+            "message":"something wrong",
+            "success": False
+            }
+
+@app.delete("/api/v1/docai-microservice/delete", tags=["Document AI"])
+async def delete_docai_document(doc_id: str):
+    try:
+        delete_document_from_vector_db(doc_id)
+        delete_conversations_and_messages_by_doc_id(doc_id)
+        return {"success": True, "message": "Document deleted successfully"}
+    except Exception as e:
+        return {
+            "error":str(e),
+            "message":"something wrong",
+            "success": False
+            }
+    
+@app.get("/api/v1/docai-microservice/fetch-docs/", tags=["Document AI"])
+async def fetch_documents():
+    try:
+        return fetch_all_documents()
+    except Exception as e:
+        return {
+            "error":str(e),
+            "message":"something wrong",
+            "success": False
+            }
+
+
+@app.get("/api/v1/docai-microservice/reader", tags=["Document AI"])
+async def get_reader(doc_id: str):
+    try:
+        return get_document_text_by_doc_id(doc_id)
+    except Exception as e:
+        return {
+            "error":str(e),
+            "message":"something wrong",
+            "success": False
+            }
+
+@app.put("/api/v1/docai-microservice/rename-title", tags=["Document AI"])
+async def rename_title(doc_id: str, title: str):
+    try:
+        rename_document(doc_id, title)
+        return {"success": True, "message": "Document renamed successfully"}
     except Exception as e:
         return {
             "error":str(e),
