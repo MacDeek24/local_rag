@@ -1,6 +1,6 @@
-from fastapi import FastAPI, UploadFile, File, Depends, HTTPException, status
+from fastapi import FastAPI, UploadFile, File, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+import uvicorn
 # Document AI
 from src.doc_ai.service.process_document import document_provider
 from src.doc_ai.utils.file_utils import save_uploaded_pdf,delete_folder
@@ -205,3 +205,9 @@ def api_delete_conversation(conv_id: str, db: Session = Depends(get_db)):
 @app.post("/api/v1/ai-chat/ask-question/{conv_id}/messages", response_model=MessageOut,tags=["AI Tutor"])
 def api_add_message(conv_id: str, message: MessageIn, db: Session = Depends(get_db)):
     return add_message(conv_id, message, db)
+
+
+
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

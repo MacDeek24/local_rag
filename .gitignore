@@ -4,3 +4,5 @@ __pycache__
 database
 Document
 Image
+gemma-3-270m-it-Q8_0.gguf
+llamafile-0.9.3

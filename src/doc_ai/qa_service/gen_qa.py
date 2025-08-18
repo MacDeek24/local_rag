@@ -1,8 +1,8 @@
 from langchain.chains.retrieval_qa.base import RetrievalQA
-from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI
 from langchain.prompts import PromptTemplate
 from src.doc_ai.db.sqlite_vss import db_connection, get_document_count_by_user_id, fetch_user_id
-
+from src.doc_ai.config.settings import LLAMAFILE_MODEL, LLAMAFILE_URL
 
 def gen_qa_pipeline(question):
     try:
@@ -20,10 +20,11 @@ def gen_qa_pipeline(question):
             template=prompt_template, input_variables=["context", "question"]
         )
 
-        llm = ChatOllama(
-            model="gemma3",
-            temperature=0.8,
-            num_predict=256,
+        llm = ChatOpenAI(
+            base_url=f"{LLAMAFILE_URL}/v1",
+            api_key="sk-no-key-required",
+            model=LLAMAFILE_MODEL,
+            seed=2
         )
         k=get_document_count_by_user_id(user_id)
 

@@ -1,18 +1,19 @@
-import sqlite3
-from langchain.chains.retrieval_qa.base import RetrievalQA
-from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI    
+from src.doc_ai.config.settings import vector_db_path, LLAMAFILE_MODEL, LLAMAFILE_URL
 from langchain.prompts import PromptTemplate
 from src.doc_ai.custom_retriever.sqlite_retriever import SqliteRetriever
-from src.doc_ai.config.settings import vector_db_path
+import sqlite3
+import os
+from langchain.chains.retrieval_qa.base import RetrievalQA
 
 
-def rag_pipeline(question,doc_id):
+
+def rag_pipeline(question, doc_id):
     try:
         conn=sqlite3.connect(vector_db_path)
-
         prompt_template = """
             Use the following pieces of context to answer the question at the end. If you don't know the answer, just say that you don't know, don't try to make up an answer.
-
+            make a short answer.
             {context}
 
             Question: {question}
@@ -21,13 +22,12 @@ def rag_pipeline(question,doc_id):
         RAG_PROMPT = PromptTemplate(
             template=prompt_template, input_variables=["context", "question"]
         )
-
-        llm = ChatOllama(
-            model="gemma3",
-            temperature=0.8,
-            num_predict=256,
-        )
         
+        llm = ChatOpenAI(
+            base_url=f"{LLAMAFILE_URL}/v1",
+            api_key="sk-no-key-required",
+            model=LLAMAFILE_MODEL
+        )
         retriever = SqliteRetriever(conn=conn,doc_id=doc_id)
         
         qa_chain = RetrievalQA.from_chain_type(
@@ -62,6 +62,6 @@ def rag_pipeline(question,doc_id):
                 "answer": answer,
             }
         }
-
+        
     except Exception as e:
         raise RuntimeError(f"Error in rag_pipeline: {e}")
