@@ -2,7 +2,7 @@ from langchain_community.vectorstores import SQLiteVSS
 from langchain_ollama import OllamaEmbeddings
 import os
 from langchain_core.documents import Document
-from src.doc_ai.config.settings import  (vector_db_path)
+from src.doc_ai.config.settings import  (vector_db_path, TABLE_NAME)
 import sqlite3
 import uuid
 from src.doc_ai.db.database_init import User
@@ -21,7 +21,7 @@ def insert_vector(documents):
             texts=texts,
             embedding=embedding_function,
             metadatas=metadatas,                
-            table="document",
+            table=TABLE_NAME,
             db_file=vector_db_path,
         )
         return db
@@ -32,7 +32,7 @@ def insert_vector(documents):
 def db_connection():
     try:
         connection = SQLiteVSS.create_connection(db_file=vector_db_path)
-        db = SQLiteVSS(table="document", embedding=embedding_function, connection=connection)
+        db = SQLiteVSS(table=TABLE_NAME, embedding=embedding_function, connection=connection)
         return db
     except Exception as e:
         raise RuntimeError(f"Error in db_connection: {e}")

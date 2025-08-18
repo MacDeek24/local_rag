@@ -3,7 +3,7 @@ from langchain.chains.retrieval_qa.base import RetrievalQA
 from langchain_ollama import ChatOllama
 from langchain.prompts import PromptTemplate
 from src.doc_ai.custom_retriever.sqlite_retriever import SqliteRetriever
-from src.doc_ai.config.settings import vector_db_path
+from src.doc_ai.config.settings import vector_db_path, MODEL_NAME
 
 
 def rag_pipeline(question,doc_id):
@@ -23,7 +23,7 @@ def rag_pipeline(question,doc_id):
         )
 
         llm = ChatOllama(
-            model="gemma3",
+            model=MODEL_NAME,
             temperature=0.8,
             num_predict=256,
         )

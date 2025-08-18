@@ -18,3 +18,5 @@ vector_db_path = os.path.join(DB_DIR, VECTOR_DB)
 user_db_path=os.path.join(DB_DIR, USER_DB)
 conversation_db_path = os.path.join(DB_DIR, CONVERSATION_DB)
 
+TABLE_NAME=os.getenv("VECTOR_TABLE_NAME")
+MODEL_NAME=os.getenv("MODEL_NAME")

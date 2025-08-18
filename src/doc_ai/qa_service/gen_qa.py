@@ -2,7 +2,7 @@ from langchain.chains.retrieval_qa.base import RetrievalQA
 from langchain_ollama import ChatOllama
 from langchain.prompts import PromptTemplate
 from src.doc_ai.db.sqlite_vss import db_connection, get_document_count_by_user_id, fetch_user_id
-
+from src.doc_ai.config.settings import MODEL_NAME
 
 def gen_qa_pipeline(question):
     try:
@@ -21,7 +21,7 @@ def gen_qa_pipeline(question):
         )
 
         llm = ChatOllama(
-            model="gemma3",
+            model=MODEL_NAME,
             temperature=0.8,
             num_predict=256,
         )
