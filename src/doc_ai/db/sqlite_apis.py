@@ -1,13 +1,12 @@
 import sqlite3
 import json
-from src.doc_ai.config.settings import vector_db_path
+from src.doc_ai.config.settings import vector_db_path, VECTOR_TABLE_NAME
 import os
 
-def get_document_detail_by_doc_id(doc_id: str):
+def get_document_detail_by_doc_id(doc_id: str,db):
     try:
-        db = sqlite3.connect(vector_db_path)
         cursor = db.cursor()
-        cursor.execute("SELECT * FROM document WHERE metadata LIKE ?", [f'%{doc_id}%'])
+        cursor.execute(f"SELECT * FROM {VECTOR_TABLE_NAME} WHERE metadata LIKE ?", [f'%{doc_id}%'])
         row = cursor.fetchone()
         
         metedata =row[2]
@@ -44,35 +43,29 @@ def get_document_detail_by_doc_id(doc_id: str):
         
     except Exception as e:
         raise RuntimeError(f"Error in get_document_detail_by_doc_id for doc_id={doc_id}: {e}")
-    finally:
-        db.close()
 
 
-def delete_document_from_vector_db(doc_id: str):
+def delete_document_from_vector_db(doc_id: str,db):
     try:
-        db = sqlite3.connect(vector_db_path)
         cursor = db.cursor()
 
         # Check if the document exists
-        cursor.execute("SELECT * FROM document WHERE metadata LIKE ?", [f'%{doc_id}%'])
+        cursor.execute(f"SELECT * FROM {VECTOR_TABLE_NAME} WHERE metadata LIKE ?", [f'%{doc_id}%'])
         if not cursor.fetchone():
             raise ValueError("Document not found in vector DB")
 
         # Delete document row
-        cursor.execute("DELETE FROM document WHERE metadata LIKE ?", [f'%{doc_id}%'])
+        cursor.execute(f"DELETE FROM {VECTOR_TABLE_NAME} WHERE metadata LIKE ?", [f'%{doc_id}%'])
         db.commit()
     except Exception as e:
         raise RuntimeError(f"Error deleting document from vector DB: {e}")
-    finally:
-        db.close()
 
 
-def fetch_all_documents():
+def fetch_all_documents(conn):
     try:
-        conn = sqlite3.connect(vector_db_path)
         cursor = conn.cursor()
 
-        cursor.execute("SELECT metadata FROM document")
+        cursor.execute(f"SELECT metadata FROM {VECTOR_TABLE_NAME}")
         rows = cursor.fetchall()
 
         documents = []
@@ -109,16 +102,13 @@ def fetch_all_documents():
 
     except Exception as e:
         raise RuntimeError(f"Error fetching documents: {e}")
-    finally:
-        conn.close()
 
 
-def get_document_text_by_doc_id(doc_id: str):
+def get_document_text_by_doc_id(doc_id: str, conn):
      try:
-        conn = sqlite3.connect(vector_db_path)
         cursor = conn.cursor()
 
-        cursor.execute("SELECT metadata, text FROM document WHERE metadata LIKE ?", [f'%{doc_id}%'])
+        cursor.execute(f"SELECT metadata, text FROM {VECTOR_TABLE_NAME} WHERE metadata LIKE ?", [f'%{doc_id}%'])
         rows = cursor.fetchall()
 
         page_chunks = {}
@@ -158,18 +148,15 @@ def get_document_text_by_doc_id(doc_id: str):
                 "pages": pages
         }}
      except Exception as e:
-        raise RuntimeError(f"Error in get_document_text_by_doc_id for doc_id={doc_id}: {e}")
-     finally:
-        conn.close()    
+        raise RuntimeError(f"Error in get_document_text_by_doc_id for doc_id={doc_id}: {e}")    
 
 
-def rename_document(doc_id: str, new_file_name: str):
+def rename_document(doc_id: str, new_file_name: str, conn):
     try:
-        conn = sqlite3.connect(vector_db_path)
         cursor = conn.cursor()
 
         # Fetch all rows
-        cursor.execute("SELECT rowid, metadata FROM document")
+        cursor.execute(f"SELECT rowid, metadata FROM {VECTOR_TABLE_NAME}")
         rows = cursor.fetchall()
 
         for rowid, meta_json in rows:
@@ -194,7 +181,7 @@ def rename_document(doc_id: str, new_file_name: str):
 
                 # Update metadata in DB
                 updated_meta = json.dumps(metadata)
-                cursor.execute("UPDATE document SET metadata = ? WHERE rowid = ?", [updated_meta, rowid])
+                cursor.execute(f"UPDATE {VECTOR_TABLE_NAME} SET metadata = ? WHERE rowid = ?", [updated_meta, rowid])
 
             except Exception:
                 continue  # Skip bad rows
@@ -203,5 +190,3 @@ def rename_document(doc_id: str, new_file_name: str):
 
     except Exception as e:
         raise RuntimeError(f"Error renaming source_path: {e}")
-    finally:
-        conn.close()

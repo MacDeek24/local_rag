@@ -20,4 +20,6 @@ conversation_db_path = os.path.join(DB_DIR, CONVERSATION_DB)
 
 
 LLAMAFILE_URL = os.getenv("LLAMAFILE_URL", "http://localhost:8080")
-LLAMAFILE_MODEL = os.getenv("LLAMAFILE_MODEL","gemma-3-270m-it-Q8_0.gguf")
+LLAMAFILE_MODEL = os.getenv("LLAMAFILE_MODEL")
+
+VECTOR_TABLE_NAME = os.getenv("VECTOR_TABLE_NAME", "document")

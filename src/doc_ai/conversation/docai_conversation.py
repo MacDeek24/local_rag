@@ -1,13 +1,11 @@
 from fastapi import HTTPException
-from src.doc_ai.db.session_manage import get_conversation_db_session
 from src.doc_ai.db.database_init import Conversation, Message
 from sqlalchemy import func
 
 
 
-db = next(get_conversation_db_session())
 
-def create_docai_conversation(doc_id: str) -> str:
+def create_docai_conversation(doc_id: str,db) -> str:
     try:
         conversation = Conversation(doc_id=doc_id)
         db.add(conversation)
@@ -19,11 +17,12 @@ def create_docai_conversation(doc_id: str) -> str:
     finally:
         db.close()
 
-def add_docai_message(conversation_id: str, answer: str, question: str, question_type: str):
+def add_docai_message(conversation_id: str, answer: str, question: str, question_type: str,db):
     try:
-        conv = db.query(Conversation).filter_by(id=conversation_id).first()
-        if not conv:
-            raise HTTPException(status_code=404, detail="Conversation not found")
+        if question_type == "ASKQUESTION":
+            conv = db.query(Conversation).filter_by(id=conversation_id).first()
+            if not conv:
+                raise HTTPException(status_code=404, detail="Conversation not found")
 
         # Get current max index for conversation
         max_index = db.query(func.max(Message.message_index)).filter_by(conversation_id=conversation_id).scalar()
@@ -58,7 +57,7 @@ def add_docai_message(conversation_id: str, answer: str, question: str, question
         db.close()
 
 
-def get_conversation_history_by_doc_id(conversation_id: str):
+def get_conversation_history_by_doc_id(conversation_id: str, db):
     try:
         conversation = db.query(Conversation).filter_by(id=conversation_id).first()
         if not conversation:
@@ -95,7 +94,7 @@ def get_conversation_history_by_doc_id(conversation_id: str):
         db.close()
 
 
-def delete_conversations_and_messages_by_doc_id(doc_id: str):
+def delete_conversations_and_messages_by_doc_id(doc_id: str, db):
     try:
         conversations = db.query(Conversation).filter_by(doc_id=doc_id).all()
         if not conversations:
