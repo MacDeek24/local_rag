@@ -1,11 +1,12 @@
 from fastapi import HTTPException
 from src.doc_ai.db.database_init import Conversation, Message
 from sqlalchemy import func
+from src.doc_ai.db.session_manage import get_conversation_db_session
+
+db = next(get_conversation_db_session())
 
 
-
-
-def create_docai_conversation(doc_id: str,db) -> str:
+def create_docai_conversation(doc_id: str) -> str:
     try:
         conversation = Conversation(doc_id=doc_id)
         db.add(conversation)
@@ -17,7 +18,7 @@ def create_docai_conversation(doc_id: str,db) -> str:
     finally:
         db.close()
 
-def add_docai_message(conversation_id: str, answer: str, question: str, question_type: str,db):
+def add_docai_message(conversation_id: str, answer: str, question: str, question_type: str):
     try:
         if question_type == "ASKQUESTION":
             conv = db.query(Conversation).filter_by(id=conversation_id).first()
@@ -57,7 +58,7 @@ def add_docai_message(conversation_id: str, answer: str, question: str, question
         db.close()
 
 
-def get_conversation_history_by_doc_id(conversation_id: str, db):
+def get_conversation_history_by_doc_id(conversation_id: str):
     try:
         conversation = db.query(Conversation).filter_by(id=conversation_id).first()
         if not conversation:
@@ -94,7 +95,7 @@ def get_conversation_history_by_doc_id(conversation_id: str, db):
         db.close()
 
 
-def delete_conversations_and_messages_by_doc_id(doc_id: str, db):
+def delete_conversations_and_messages_by_doc_id(doc_id: str):
     try:
         conversations = db.query(Conversation).filter_by(doc_id=doc_id).all()
         if not conversations:
@@ -107,5 +108,16 @@ def delete_conversations_and_messages_by_doc_id(doc_id: str, db):
         db.commit()
     except Exception as e:
         raise RuntimeError(f"Error deleting chat history: {e}")
+    finally:
+        db.close()
+
+def get_conversation_id(doc_is:str):
+    try:
+        conversation = db.query(Conversation).filter_by(doc_id=doc_is).first()
+        if not conversation:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        return conversation.id
+    except Exception as e:
+        raise RuntimeError(f"Error getting conversation id: {e}")
     finally:
         db.close()

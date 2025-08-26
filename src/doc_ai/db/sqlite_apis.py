@@ -3,8 +3,9 @@ import json
 from src.doc_ai.config.settings import vector_db_path, VECTOR_TABLE_NAME
 import os
 
-def get_document_detail_by_doc_id(doc_id: str,db):
+def get_document_detail_by_doc_id(doc_id: str):
     try:
+        db = sqlite3.connect(vector_db_path)
         cursor = db.cursor()
         cursor.execute(f"SELECT * FROM {VECTOR_TABLE_NAME} WHERE metadata LIKE ?", [f'%{doc_id}%'])
         row = cursor.fetchone()
@@ -17,7 +18,7 @@ def get_document_detail_by_doc_id(doc_id: str,db):
         
       
 
-        file_name = metadata.get("source_path")  # your example JSON uses "source_path", not "file_name"
+        file_name = metadata.get("source_path")
         user_id = metadata.get("user_id")
         doc_id = metadata.get("doc_id")
         total_pages = metadata.get("total_pages")
@@ -43,10 +44,14 @@ def get_document_detail_by_doc_id(doc_id: str,db):
         
     except Exception as e:
         raise RuntimeError(f"Error in get_document_detail_by_doc_id for doc_id={doc_id}: {e}")
+    finally:
+        db.close()
 
 
-def delete_document_from_vector_db(doc_id: str,db):
+def delete_document_from_vector_db(doc_id: str):
     try:
+
+        db = sqlite3.connect(vector_db_path)
         cursor = db.cursor()
 
         # Check if the document exists
@@ -59,10 +64,13 @@ def delete_document_from_vector_db(doc_id: str,db):
         db.commit()
     except Exception as e:
         raise RuntimeError(f"Error deleting document from vector DB: {e}")
+    finally:
+        db.close()
 
 
-def fetch_all_documents(conn):
+def fetch_all_documents():
     try:
+        conn = sqlite3.connect(vector_db_path)
         cursor = conn.cursor()
 
         cursor.execute(f"SELECT metadata FROM {VECTOR_TABLE_NAME}")
@@ -102,10 +110,13 @@ def fetch_all_documents(conn):
 
     except Exception as e:
         raise RuntimeError(f"Error fetching documents: {e}")
+    finally:
+        conn.close()
 
 
-def get_document_text_by_doc_id(doc_id: str, conn):
+def get_document_text_by_doc_id(doc_id: str):
      try:
+        conn = sqlite3.connect(vector_db_path)
         cursor = conn.cursor()
 
         cursor.execute(f"SELECT metadata, text FROM {VECTOR_TABLE_NAME} WHERE metadata LIKE ?", [f'%{doc_id}%'])
@@ -148,11 +159,14 @@ def get_document_text_by_doc_id(doc_id: str, conn):
                 "pages": pages
         }}
      except Exception as e:
-        raise RuntimeError(f"Error in get_document_text_by_doc_id for doc_id={doc_id}: {e}")    
+        raise RuntimeError(f"Error in get_document_text_by_doc_id for doc_id={doc_id}: {e}")  
+     finally:
+        conn.close()  
 
 
-def rename_document(doc_id: str, new_file_name: str, conn):
+def rename_document(doc_id: str, new_file_name: str):
     try:
+        conn = sqlite3.connect(vector_db_path)
         cursor = conn.cursor()
 
         # Fetch all rows
@@ -190,3 +204,6 @@ def rename_document(doc_id: str, new_file_name: str, conn):
 
     except Exception as e:
         raise RuntimeError(f"Error renaming source_path: {e}")
+
+    finally:
+        conn.close()

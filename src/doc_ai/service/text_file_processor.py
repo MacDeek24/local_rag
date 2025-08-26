@@ -4,7 +4,7 @@ from src.doc_ai.service.document_builder import build_document
 from src.doc_ai.service.split_document import split_document
 from src.doc_ai.db.sqlite_vss import insert_vector
 
-def process_text_file(payload: DocumentPayload,vector_db):
+def process_text_file(payload: DocumentPayload):
     try:
         file_path = payload.file_path
         doc_name = payload.doc_name
@@ -43,7 +43,7 @@ def process_text_file(payload: DocumentPayload,vector_db):
             )
             
             documents = build_document(text,document_metadata)
-            documents = split_document(documents, doc_id, page_no,vector_db)
+            documents = split_document(documents, doc_id, page_no)
             insert_vector(documents)
             
 

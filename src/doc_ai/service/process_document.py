@@ -7,14 +7,14 @@ from src.doc_ai.dto.payload_validation import DocumentPayload
 from src.doc_ai.db.sqlite_vss import fetch_user_id
 import uuid
 
-def document_provider(file_path, user_db,vector_db):
+def document_provider(file_path):
     try:
         source_path = os.path.basename(file_path)
         doc_name, file_ext = os.path.splitext(source_path)
         file_extension = file_ext.lstrip(".").lower()
         
         doc_id = str(uuid.uuid4())
-        user_id= fetch_user_id(user_db)
+        user_id= fetch_user_id()
 
         payload= DocumentPayload(
             file_path=file_path,
@@ -27,14 +27,14 @@ def document_provider(file_path, user_db,vector_db):
 
 
         if file_extension == "pdf":
-            return pdf_document_process(payload,vector_db)
+            return pdf_document_process(payload)
         
         elif file_extension in ["doc", "docx"]:
             file_path = convert_doc_to_pdf(file_path)
-            return pdf_document_process(payload,vector_db)
+            return pdf_document_process(payload)
         
         elif file_extension == "txt":
-            return process_text_file(payload,vector_db)
+            return process_text_file(payload)
         else:
             raise HTTPException(status_code=400, detail="Unsupported file format")
 
