@@ -1,27 +1,25 @@
 from langchain.chains.retrieval_qa.base import RetrievalQA
-from langchain_community.vectorstores import SQLiteVSS
 from langchain_openai import ChatOpenAI
 from langchain.prompts import PromptTemplate
-from src.doc_ai.db.sqlite_vss import get_document_count_by_user_id, fetch_user_id
-from src.doc_ai.config.settings import LLAMAFILE_MODEL, LLAMAFILE_URL, VECTOR_TABLE_NAME
+from src.doc_ai.db.sqlite_vss import get_document_count_by_user_id, fetch_user_id, db_connection
+from src.doc_ai.config.settings import (
+    LLAMAFILE_MODEL,
+    LLAMAFILE_URL,
+)
 from langchain_community.embeddings import LlamafileEmbeddings
 from src.doc_ai.conversation.docai_conversation import add_docai_message
-import sqlite3
-import sqlite_vss
 import uuid
 
-embedder = LlamafileEmbeddings()
 
-def gen_qa_pipeline(question, db_connection, user_db,conversation_db,vector_db):
+embedding_function = LlamafileEmbeddings(base_url="http://localhost:8081")
+
+
+def gen_qa_pipeline(question):
     # try:
-    conversation_id=str(uuid.uuid4())
+    conversation_id = str(uuid.uuid4())
 
-    db_connection.row_factory = sqlite3.Row
-    db_connection.enable_load_extension(True)
-    sqlite_vss.load(db_connection)
-    db_connection.enable_load_extension(False)
-    db= SQLiteVSS(table=VECTOR_TABLE_NAME, connection=db_connection, embedding=embedder)
-    user_id=fetch_user_id(user_db)
+    db=db_connection()
+    user_id=fetch_user_id()
     prompt_template = """
         Use the following pieces of context to answer the question at the end. If you don't know the answer, just say that you don't know, don't try to make up an answer.
 
@@ -39,14 +37,15 @@ def gen_qa_pipeline(question, db_connection, user_db,conversation_db,vector_db):
         api_key="sk-no-key-required",
         model=LLAMAFILE_MODEL,
     )
-    k=get_document_count_by_user_id(user_id,vector_db)
+    k = get_document_count_by_user_id(user_id)
 
     retriever = db.as_retriever(
-        search_type="similarity", 
-        search_kwargs={ 
-            "k": k,})
+        search_type="similarity",
+        search_kwargs={
+            "k": k,
+        },
+    )
 
-    print(k)
     qa_chain = RetrievalQA.from_chain_type(
         llm=llm,
         chain_type="stuff",
@@ -57,15 +56,15 @@ def gen_qa_pipeline(question, db_connection, user_db,conversation_db,vector_db):
 
     result = qa_chain.invoke({"query": question})
 
-    answer=result["result"]
-    source_documents=result["source_documents"]
-    
+    answer = result["result"]
+    source_documents = result["source_documents"]
+
     first_doc = source_documents[0]
     if isinstance(first_doc, dict):
         metadata = first_doc.get("metadata", {})
     else:
         metadata = first_doc.metadata
-    
+
     file_name = metadata.get("source", "Unknown file")
     page_no = metadata.get("page", "Unknown page")
 
@@ -79,9 +78,9 @@ def gen_qa_pipeline(question, db_connection, user_db,conversation_db,vector_db):
         doc_id = metadata.get("doc_id")
         if doc_id and doc_id not in doc_ids:
             doc_ids.append(doc_id)
-            if len(doc_ids) >= 3: 
+            if len(doc_ids) >= 3:
                 break
-        add_docai_message(conversation_id, answer, question, "GENQA", conversation_db)
+        add_docai_message(conversation_id, answer, question, "GENQA")
     return {
         "success": True,
         "message": "Q&A successful.",
@@ -92,7 +91,7 @@ def gen_qa_pipeline(question, db_connection, user_db,conversation_db,vector_db):
             "page_no": page_no,
             "user_id": user_id,
             "question": question,
-        }
+        },
     }
 
     # except Exception as e:

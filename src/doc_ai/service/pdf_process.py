@@ -7,7 +7,7 @@ from src.doc_ai.db.sqlite_vss import insert_vector
 from src.doc_ai.dto.payload_validation import DocumentMetadata, DocumentPayload
 
 
-def pdf_document_process(payload: DocumentPayload,vector_db):
+def pdf_document_process(payload: DocumentPayload):
     try:
         file_path = payload.file_path
         doc_name = payload.doc_name
@@ -36,7 +36,7 @@ def pdf_document_process(payload: DocumentPayload,vector_db):
             )
             document = build_document(text, document_metadata)
 
-            document = split_document(document, doc_id, pag_number,vector_db)
+            document = split_document(document, doc_id, pag_number)
            
             insert_vector(document)
     

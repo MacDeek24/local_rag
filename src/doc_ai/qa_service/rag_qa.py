@@ -1,13 +1,14 @@
 from langchain_openai import ChatOpenAI    
-from src.doc_ai.config.settings import LLAMAFILE_MODEL, LLAMAFILE_URL
+from src.doc_ai.config.settings import LLAMAFILE_MODEL, LLAMAFILE_URL, vector_db_path
 from langchain.prompts import PromptTemplate
 from src.doc_ai.custom_retriever.sqlite_retriever import SqliteRetriever
 from langchain.chains.retrieval_qa.base import RetrievalQA
 from src.doc_ai.conversation.docai_conversation import add_docai_message
+import sqlite3
 
-
-def rag_pipeline(question, doc_id, conn,conversation_id,conversation_db):
+def rag_pipeline(question, doc_id,conversation_id,question_type): 
     # try:
+    conn= sqlite3.connect(vector_db_path)
     prompt_template = """
         Use the following pieces of context to answer the question at the end. If you don't know the answer, just say that you don't know, don't try to make up an answer.make a short answer.
         {context}
@@ -47,8 +48,8 @@ def rag_pipeline(question, doc_id, conn,conversation_id,conversation_db):
     )
 
     doc_id = source_metadata.get("doc_id", "Unknown page")
-    
-    add_docai_message(conversation_id, answer, question, "ASKQUESTION", conversation_db)
+
+    add_docai_message(conversation_id, answer, question, question_type)
     
     return {
         "success": True,

@@ -7,10 +7,11 @@ import sqlite3
 import uuid
 from src.doc_ai.db.database_init import User
 import json
-from langchain_ollama import OllamaEmbeddings
 from langchain_community.embeddings import LlamafileEmbeddings
+from src.doc_ai.db.session_manage import get_user_db_session
 
-embedder = LlamafileEmbeddings()
+
+embedding_function = LlamafileEmbeddings(base_url="http://localhost:8081")
 
 def insert_vector(documents):
     try:
@@ -19,7 +20,7 @@ def insert_vector(documents):
 
         db = SQLiteVSS.from_texts(
             texts=texts,
-            embedding=embedder,
+            embedding=embedding_function,
             metadatas=metadatas,                
             table=VECTOR_TABLE_NAME,
             db_file=vector_db_path,
@@ -31,15 +32,16 @@ def insert_vector(documents):
 
 def db_connection():
     try:
-        db=sqlite3.connect(vector_db_path)
+        connection = SQLiteVSS.create_connection(db_file=vector_db_path)
+        db = SQLiteVSS(table=VECTOR_TABLE_NAME, embedding=embedding_function, connection=connection)
         return db
     except Exception as e:
         raise RuntimeError(f"Error in db_connection: {e}")
-    
 
 
-def fetch_user_id(session) -> str:
+def fetch_user_id() -> str:
     try:
+        session = next(get_user_db_session())
         user = session.query(User).first()
 
         if user:
@@ -56,22 +58,26 @@ def fetch_user_id(session) -> str:
         raise RuntimeError(f"Error in fetch_user_id: {e}")
 
 
-def get_document_count_by_user_id(user_id: str,conn) -> int:
+def get_document_count_by_user_id(user_id: str) -> int:
     try:
+        conn = sqlite3.connect(vector_db_path)
         cursor = conn.cursor()
 
-        cursor.execute(f"SELECT COUNT(*) FROM {VECTOR_TABLE_NAME} WHERE metadata LIKE ?", [f'%{user_id}%'])
+        cursor.execute("SELECT COUNT(*) FROM document WHERE metadata LIKE ?", [f'%{user_id}%'])
         count = cursor.fetchone()[0]
+
+        conn.close()
         return count
 
     except Exception as e:
         raise RuntimeError(f"Error in get_document_count_by_user_id for user_id={user_id}: {e}")
 
 
-def fetch_max_order(doc_id: str,db):
+def fetch_max_order(doc_id: str):
     try:
+        db = sqlite3.connect(vector_db_path)
         cursor = db.cursor()
-        cursor.execute(f"SELECT metadata FROM {VECTOR_TABLE_NAME} WHERE metadata LIKE ?", [f'%{doc_id}%'])
+        cursor.execute("SELECT metadata FROM document WHERE metadata LIKE ?", [f'%{doc_id}%'])
         rows = cursor.fetchall()
      
         max_order = -1
@@ -89,4 +95,5 @@ def fetch_max_order(doc_id: str,db):
         return max_order
     except Exception as e:
         raise RuntimeError(f"Error fetching max order: {e}")
-
+    finally:
+        db.close()

@@ -53,9 +53,6 @@ app.add_middleware(
 
 
 # =============Document AI=============
-vector_db= db_connection()
-conversation_db = next(get_conversation_db_session())
-user_db = next(get_user_db_session())
 @app.post("/api/v1/docai-microservice/create", tags=["Document AI"])
 async def insert_pdf(file: UploadFile = File(...)):
     try:
@@ -64,9 +61,9 @@ async def insert_pdf(file: UploadFile = File(...)):
         except Exception as e:
             raise FileNotFoundError("File not found")
         file_path = save_uploaded_pdf(content, file.filename)    
-        result = document_provider(file_path,user_db,vector_db)
+        result = document_provider(file_path)
         doc_id= result["data"]["doc_id"]
-        conversation_id = create_docai_conversation(doc_id, conversation_db)
+        conversation_id = create_docai_conversation(doc_id)
         result["data"]["conversation_id"] = conversation_id
         return result
     
@@ -84,7 +81,7 @@ async def qa(QARequest: QARequest):
         conversation_id = QARequest.conversation_id
         question = QARequest.question
         doc_id = QARequest.doc_id
-        result = rag_pipeline(question,doc_id, vector_db,conversation_id,conversation_db)
+        result = rag_pipeline(question,doc_id,conversation_id,question_type="ASKQUESTION")
         return result
     except Exception as e:
         return {
@@ -97,7 +94,7 @@ async def qa(QARequest: QARequest):
 async def gen_qa(request: GenQARequest ):
     try:
         question= request.question
-        result = gen_qa_pipeline(question, vector_db,user_db,conversation_db,vector_db)
+        result = gen_qa_pipeline(question)
         return result
     except Exception as e:
         return {
@@ -121,7 +118,7 @@ async def get_summary(request: SummaryRequest):
 @app.get("/api/v1/docai-microservice/get-docai/{id}",tags=["Document AI"])
 async def get_document_detail(id: str):
     try:
-        return get_document_detail_by_doc_id(id,vector_db)
+        return get_document_detail_by_doc_id(id)
     except Exception as e:
         return {
             "error":str(e),
@@ -132,7 +129,7 @@ async def get_document_detail(id: str):
 @app.get("/api/v1/docai-microservice/get-chat/{conversation_id}", tags=["Document AI"])
 def fetch_doc_conversation(conversation_id: str):
     try:
-        return get_conversation_history_by_doc_id(conversation_id, conversation_db)
+        return get_conversation_history_by_doc_id(conversation_id)
     except Exception as e:
         return {
             "error":str(e),
@@ -144,8 +141,8 @@ def fetch_doc_conversation(conversation_id: str):
 async def delete_docai_document(request: DeleteRequest):
     try:
         doc_id= request.doc_id
-        delete_document_from_vector_db(doc_id,vector_db)
-        delete_conversations_and_messages_by_doc_id(doc_id, conversation_db)
+        delete_document_from_vector_db(doc_id)
+        delete_conversations_and_messages_by_doc_id(doc_id)
         return {"success": True, "message": "Document deleted successfully"}
     except Exception as e:
         return {
@@ -157,7 +154,7 @@ async def delete_docai_document(request: DeleteRequest):
 @app.post("/api/v1/docai-microservice/fetch-docs/", tags=["Document AI"])
 async def fetch_documents():
     try:
-        return fetch_all_documents(vector_db)
+        return fetch_all_documents()
     except Exception as e:
         return {
             "error":str(e),
@@ -170,7 +167,7 @@ async def fetch_documents():
 async def get_reader(request: ReaderRequest):
     try:
         doc_id= request.doc_id
-        return get_document_text_by_doc_id(doc_id,vector_db)
+        return get_document_text_by_doc_id(doc_id)
     except Exception as e:
         return {
             "error":str(e),
@@ -183,7 +180,7 @@ async def rename_title(request: RenameTitleRequest):
     try:
         doc_id= request.doc_id
         title= request.title
-        rename_document(doc_id, title, vector_db)
+        rename_document(doc_id, title)
         return {"success": True, "message": "Document renamed successfully"}
     except Exception as e:
         return {
@@ -220,4 +217,4 @@ def api_add_message(conv_id: str, message: MessageIn, db: Session = Depends(get_
 
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("main:app", host="localhost", port=8000, reload=True)
