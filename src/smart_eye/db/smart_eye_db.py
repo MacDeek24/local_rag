@@ -17,7 +17,7 @@ class Message(Base):
     __tablename__ = "message"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    image_id = Column(String, ForeignKey("image.id"), nullable=False)   # ✅ fix here
+    conversation_id = Column(String, ForeignKey("image.id"), nullable=False)   
     role = Column(String, default="system")  
     content = Column(Text, nullable=False)
     message_index = Column(Integer, nullable=False) 

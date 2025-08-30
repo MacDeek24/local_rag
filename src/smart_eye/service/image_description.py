@@ -1,7 +1,7 @@
 import ollama
 import os
 import time
-
+from src.smart_eye.config.settings import MODEL_NAME
 # --- Configuration ---
 MODEL_NAME = 'gemma3:4b'
 

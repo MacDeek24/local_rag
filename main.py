@@ -2,7 +2,7 @@ from fastapi import FastAPI, UploadFile, File, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import uvicorn
-from src.doc_ai.utils.file_utils import save_uploaded_document,delete_folder
+from src.doc_ai.utils.file_utils import save_uploaded_pdf,delete_folder
 # Document AI
 from src.doc_ai.service.process_document import document_provider
 from src.doc_ai.utils.file_utils import save_uploaded_pdf,delete_folder
@@ -29,10 +29,11 @@ from src.ai_tutor.services.chat_service import (create_conversation, list_conver
 
 # smart eye
 from src.smart_eye.utils.smart_eye_utils import save_uploaded_image
+from src.smart_eye.service.image_description import describe_image
 from src.smart_eye.service.iamge_process import process_image
 from src.smart_eye.models.response_model import image_question
 from src.smart_eye.qa_process.ask_question import ask_questions_pipeline
-
+from src.smart_eye.db.crud import delete_conversation_by_id, get_all_conversations, get_all_messages_by_conversation_id
 
 tag_metadata =[
     {
@@ -237,12 +238,39 @@ async def create_docai_document(file: UploadFile = File(...)):
     result = process_image(file_path)
     return result
 
-@app.post("api/v1/smati/ask-questions", tags=["Smart Eye"])
+@app.post("/api/v1/smati/ask-questions", tags=["Smart Eye"])
 async def ask_questions(response: image_question):
     conversation_id = response.conversation_id
     prompt = response.prompt
     result = ask_questions_pipeline(prompt, conversation_id)
     return result
+
+
+@app.delete("/api/v1/smarti/delete-conversation", tags=["Smart Eye"])
+async def delete_conversation(conversation_id: str):
+    return delete_conversation_by_id(conversation_id)
+
+
+@app.get("/api/v1/smarti/get-conversation", tags=["Smart Eye"])
+async def get_conversation():
+    return get_all_conversations()
+
+@app.get("/api/v1/smarti/get-messages/{conversation_id}", tags=["Smart Eye"])
+async def get_messages(conversation_id: str):
+    return get_all_messages_by_conversation_id(conversation_id)
+
+@app.post("/api/v1/smarti/curreny", tags=["Smart Eye"])
+async def detect_currency(file: UploadFile = File(...)):
+    if file.content_type not in ALLOWED_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Invalid file type. Please upload an image ({', '.join(ALLOWED_CONTENT_TYPES)})."
+        )
+    content = await file.read()
+    file_path = save_uploaded_image(content, file.filename)
+    prompt="detect a currecy in this image"
+    return describe_image(file_path, prompt)
+
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
