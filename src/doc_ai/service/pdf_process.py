@@ -37,7 +37,7 @@ def pdf_document_process(payload: DocumentPayload):
             document = build_document(text, document_metadata)
 
             document = split_document(document, doc_id, pag_number)
-           
+            print("Insert vector started")
             insert_vector(document)
     
         

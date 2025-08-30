@@ -2,7 +2,7 @@ from fastapi import FastAPI, UploadFile, File, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import uvicorn
-from src.doc_ai.utils.file_utils import save_uploaded_document,delete_folder
+from src.doc_ai.utils.file_utils import delete_folder,save_uploaded_pdf
 # Document AI
 from src.doc_ai.service.process_document import document_provider
 from src.doc_ai.utils.file_utils import save_uploaded_pdf,delete_folder

@@ -14,8 +14,12 @@ embedding_function= OllamaEmbeddings(model="nomic-embed-text")
 
 def insert_vector(documents):
     try:
-        texts = [doc.page_content for doc in documents]    
+        print("inside insert vector started")
+        texts = [doc.page_content for doc in documents]  
+        print("text:",texts)
+  
         metadatas = [doc.metadata for doc in documents]   
+        print("metadata:",metadatas)
 
         db = SQLiteVSS.from_texts(
             texts=texts,

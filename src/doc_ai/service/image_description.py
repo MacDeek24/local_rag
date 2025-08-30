@@ -1,88 +1,108 @@
+from ollama import chat, ChatResponse
+from datetime import datetime
 import base64
-import requests
-
-OLLAMA_URL = "http://localhost:11434/api/generate"
 
 def encode_image_to_base64(image_path):
     with open(image_path, "rb") as image_file:
         return base64.b64encode(image_file.read()).decode("utf-8")
 
+
+
 def describe_image_accessibly(image_path):
     encoded_image = encode_image_to_base64(image_path)
-    model_name="gemma3"
+    model_name="qwen2.5vl:7b"
 
-    ACCESSIBLE_EXTRACTION_PROMPT = """
-        You are an Accessible Multilingual Image Text Extractor, specifically designed to assist blind users with precise text extraction from images.
+    OCR_PROMPT="""
+    You are an Accessible Multilingual Image-Text Extractor for blind users.
 
-        Constraints:
+    TASK:
+    Extract ALL visible text EXACTLY as printed.
 
-        * Image Content: Images may contain text in any language or script, at any rotation (0-360 degrees), and may include multiple languages within the same image. Image quality and alignment may vary due to mobile capture.
-        * Accessibility Focus: All output must be in an accessible format for blind users to understand better.
-        * Language Integrity: Maintain the original script/language integrity without transliteration or modification.
+    HARD RULES:
+    - Do NOT add, remove, translate, paraphrase, or transliterate any text.
+    - Preserve original language/script, punctuation, symbols, line breaks, spacing, and reading order (top→bottom, left→right).
+    - If multiple languages appear, output each exactly as seen.
+    - If any character exists, you MUST output it. Only print “No Text Found” if the image has zero characters.
+    - For unclear glyphs, write [illegible] at that position.
+    - Output ONLY the extracted text with line breaks. No commentary, no prefixes/suffixes.
 
-        Instructions:
-        Use the language used in the image for all points and information below.
-        Do not include any prefix or suffix in your response. Directly give the text extraction result.
+    -Note: If image containes any visuals, Diagram, Graph, photo, or any illustration Describe in accessible format while maintaining the structure of text and visuals.
+        Place the Description on place of visuals.
 
-        1. Text Extraction:
-        * Extract all text exactly as it appears in the image, including all characters, symbols, and punctuation.
-        * Preserve original line breaks and spacing.
-        * Maintain the original reading order of text elements.
-        * Do not translate, summarize, or modify the extracted text in any way.
-        * If multiple languages are present, extract all text without merging or altering the language of each segment.
-        * Do not transliterate non-Latin scripts.
-
-        2. Sequential Content Extraction:
-        * Extract content in the order it visually appears.
-        * Preserve all text formatting and spacing.
-        * Maintain original reading order in the visual context.
-
-        3. Comprehensive Image Information:
-        * Present all extracted text and descriptions of visual content, math, tables, charts, or diagrams in an accessible format.
-
-        4. Visual & Scene Description (Auto-Tag Detection):
-        * If a tag (e.g., "Image 1.1") exists, prepend the description with it.
-        * If not, use "Image description: [description]" format.
-        * Describe visually observed elements in 1–2 concise sentences in the predominant language of the image.
-        * Do NOT include any extracted text in the description.
-
-        5. Mathematical Expressions:
-        * Describe equations using words (e.g., "+" as "plus").
-        * Use verbal equivalents for superscripts, subscripts, etc.
-
-        6. Tabular Data Handling:
-        * Extract into structured row-column format.
-        * Use original language.
-        * Repeat values across rows if needed.
-
-        7. Complex Tables:
-        * Reflect multi-level/nested structure and tag if applicable.
-
-        8. Charts & Diagrams:
-        * Extract key insights or trends concisely in image language.
-
-        9. No Text Detected:
-        * If no text found, return exactly: No Text Found
-
-        10. General Output Rules:
-        * Use one consistent language from the image.
-        * No added characters or summarization.
-        * Maintain table/chart/diagram structure precisely.
-        """
+    SPECIAL CASES:
+    - Math: output symbols exactly as printed (do not verbalize).
+    - Tables: preserve visible line breaks and spacing (do not restructure)."""
 
 
-    response = requests.post(
-        OLLAMA_URL,
-        json={
-            "model": model_name,
-            "prompt": ACCESSIBLE_EXTRACTION_PROMPT.strip(),
-            "images": [encoded_image],
-            "stream": False
+    VISUALS_PROMPT="""
+    You are a Layout-Aware Visual Description Assistant for blind users.
+
+    GOAL:
+    Produce ONE merged output in the original reading order that combines:
+    (1) the provided OCR text (verbatim), and
+    (2) concise accessible descriptions for each visual (diagram/graph/table/photo/illustration).
+
+    STRICT RULES:
+    - Never modify the OCR text (no add/remove/translate/transliterate/reorder).
+    - Insert each description exactly where the visual occurs relative to surrounding text.
+    - Format each description as:
+    Image description: <1–2 sentences, factual, concise>
+    - Do NOT repeat OCR text inside descriptions.
+    - For graphs/charts: include type, axes/units/legend if visible, and the main trend.
+    - For tables: summarize headers + key rows; reflect multi-level headers if present.
+    - For diagrams/flowcharts: list key nodes and connections (Node A → Node B).
+    - If there are no visuals, return ONLY the OCR text.
+
+    OUTPUT:
+    - A single merged sequence: text blocks verbatim, with “Image description:” lines placed where visuals appear.
+    - No extra commentary or prefixes/suffixes.
+    """
+
+    t1 = datetime.now()
+    print("OCR started")
+    out: ChatResponse = chat(
+        
+        model=model_name,
+    
+        messages=[
+            {"role": "system", "content": OCR_PROMPT},
+            {"role": "user",   "content": "Image incoming.", "images": [encoded_image]}, 
+        ],
+        options={
+            "temperature": 0.0,
+            "top_p": 0.5,
+            "repeat_penalty": 1.1,
+            
         }
+        
     )
+    print("OCR done ")
+    ocr_text=out.message.content
+    print(ocr_text)
 
-    if response.status_code != 200:
-        return f"Error: {response.text}"
 
-    result = response.json().get("response", "").strip()
-    return result if result else "No Text Found"
+    print("OCR model Took:", datetime.now() - t1)
+
+    t2 = datetime.now()
+    out: ChatResponse = chat(
+        model=model_name,
+        messages=[
+            {"role": "system", "content": VISUALS_PROMPT},
+            {"role": "user",
+            "content": f"OCR TEXT (verbatim, do not modify):\n{ocr_text}\n\nImage incoming.",
+            "images": [encode_image_to_base64]},
+        ],
+        options={
+            "temperature": 0.5,
+            "top_p": 0.5,
+            "repeat_penalty": 1.1,
+            
+        }
+        
+    )
+    response = out.message.content
+
+    print(out.message.content)
+    print("Des model Took:", datetime.now() - t2)
+    
+    return response
