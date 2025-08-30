@@ -22,6 +22,7 @@ def pdf_document_process(payload: DocumentPayload):
         for pag_num in range(total_pages):
             iamge_path = pdf_page_to_image(doc, pag_num, doc_name)
             text = extract_text(iamge_path)
+            
             is_readable = text != None
             pag_number = pag_num + 1
             document_metadata = DocumentMetadata(
