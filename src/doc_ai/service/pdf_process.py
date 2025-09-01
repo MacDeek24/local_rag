@@ -5,7 +5,7 @@ from src.doc_ai.service.split_document import split_document
 from src.doc_ai.service.image_ocr import extract_text
 from src.doc_ai.db.sqlite_vss import insert_vector
 from src.doc_ai.dto.payload_validation import DocumentMetadata, DocumentPayload
-
+from src.doc_ai.service.image_description import describe_image_accessibly
 
 def pdf_document_process(payload: DocumentPayload):
     try:
@@ -21,7 +21,9 @@ def pdf_document_process(payload: DocumentPayload):
 
         for pag_num in range(total_pages):
             iamge_path = pdf_page_to_image(doc, pag_num, doc_name)
-            text = extract_text(iamge_path)
+            # text = extract_text(iamge_path)
+            text = describe_image_accessibly(iamge_path)
+            print("text:",text)
             is_readable = text != None
             pag_number = pag_num + 1
             document_metadata = DocumentMetadata(
@@ -37,7 +39,6 @@ def pdf_document_process(payload: DocumentPayload):
             document = build_document(text, document_metadata)
 
             document = split_document(document, doc_id, pag_number)
-            print("Insert vector started")
             insert_vector(document)
     
         

@@ -9,7 +9,9 @@ db = next(get_conversation_db_session())
 
 def create_docai_conversation(doc_id: str) -> str:
     try:
+        print("create_docai_conversation")
         conversation = Conversation(doc_id=doc_id)
+        print("conversation",conversation)
         db.add(conversation)
         db.commit()
         db.refresh(conversation)

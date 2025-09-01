@@ -13,6 +13,7 @@ def ensure_document_folder():
 
 def save_uploaded_pdf(file_content: bytes, filename: str):
     try:
+        print("save_uploaded_pdf")
         ensure_document_folder()
         base_filename = filename.replace(" ", "_")
 

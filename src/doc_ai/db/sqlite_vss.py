@@ -28,6 +28,7 @@ def insert_vector(documents):
             table=TABLE_NAME,
             db_file=vector_db_path,
         )
+        print('db',db)
         return db
     except Exception as e:
         raise RuntimeError(f"Error inserting vector: {str(e)}")

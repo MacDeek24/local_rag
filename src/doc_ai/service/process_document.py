@@ -26,6 +26,7 @@ def document_provider(file_path):
         )
 
 
+
         if file_extension == "pdf":
             return pdf_document_process(payload)
         

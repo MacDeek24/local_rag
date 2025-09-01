@@ -70,10 +70,14 @@ async def insert_pdf(file: UploadFile = File(...)):
             content = await file.read()
         except Exception as e:
             raise FileNotFoundError("File not found")
-        file_path = save_uploaded_pdf(content, file.filename)    
+        file_path = save_uploaded_pdf(content, file.filename)  
+        print("save uploaded pdf")  
         result = document_provider(file_path)
+        print("document provider")
         doc_id= result["data"]["doc_id"]
+        print("doc id",doc_id)
         conversation_id = create_docai_conversation(doc_id)
+        print("create docai converstion end")
         result["data"]["conversation_id"] = conversation_id
         return result
     
